@@ -1,0 +1,53 @@
+name: Build Legacy 2.5.4 Baseline for Binary Comparison
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build original 2.5.4 source
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      PATH: /opt/devkitpro/devkitA64/bin:/opt/devkitpro/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v7
+
+      - name: Checkout original 2.5.4 source and pinned submodule
+        run: |
+          git clone --recurse-submodules https://github.com/nangongjing1/Ultrahand-Overlay_Mod.git "$RUNNER_TEMP/legacy-source"
+          test -f "$RUNNER_TEMP/legacy-source/Makefile"
+          grep -F 'APP_VERSION' "$RUNNER_TEMP/legacy-source/Makefile"
+          git -C "$RUNNER_TEMP/legacy-source" rev-parse HEAD
+          git -C "$RUNNER_TEMP/legacy-source/lib/libultrahand" rev-parse HEAD
+
+      - name: Build and install current libnx
+        run: |
+          git clone --depth 1 https://github.com/switchbrew/libnx.git "$RUNNER_TEMP/libnx"
+          git -C "$RUNNER_TEMP/libnx" checkout 846b36ed45ee65afaafc683edc77cb115b58c689
+          make -C "$RUNNER_TEMP/libnx" install -j"$(nproc)"
+
+      - name: Build legacy baseline OVL
+        working-directory: ${{ runner.temp }}/legacy-source
+        run: make
+
+      - name: Verify output
+        working-directory: ${{ runner.temp }}/legacy-source
+        run: |
+          test -s ovlmenu.ovl
+          ls -lh ovlmenu.ovl
+          cp ovlmenu.ovl "$RUNNER_TEMP/ovlmenu-2.5.4-baseline.ovl"
+
+      - name: Upload legacy baseline OVL
+        uses: actions/upload-artifact@v7
+        with:
+          name: ovlmenu-2.5.4-baseline
+          path: ${{ runner.temp }}/ovlmenu-2.5.4-baseline.ovl
+          if-no-files-found: error
+          retention-days: 7
