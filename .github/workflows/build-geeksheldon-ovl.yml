@@ -43,7 +43,6 @@ jobs:
       - name: Verify output
         run: |
           test -s ovlmenu.ovl
-          file ovlmenu.ovl
           ls -lh ovlmenu.ovl
 
       - name: Upload OVL artifact
