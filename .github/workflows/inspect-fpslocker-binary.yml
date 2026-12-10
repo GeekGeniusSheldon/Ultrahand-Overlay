@@ -1,0 +1,62 @@
+name: Inspect FPSLocker OVL binary
+
+on:
+  push:
+    branches:
+      - debug/fpslocker-binary-inspect
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Inspect binary format and title strings
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE=".github/FPSLocker.ovl"
+          test -s "$FILE"
+          echo "=== FILE ==="
+          file "$FILE"
+          stat -c 'size=%s bytes' "$FILE"
+          echo "=== HEADER ==="
+          xxd -g1 -l 160 "$FILE"
+          echo "=== STRING OFFSETS ==="
+          strings -a -t x "$FILE" | grep -iE 'FPSLocker|帧率锁定|FPS Locker|FPS' | head -n 120 || true
+          echo "=== BYTE-LEVEL OCCURRENCES ==="
+          python3 - <<'PY'
+          from pathlib import Path
+          import binascii
+          p = Path(".github/FPSLocker.ovl")
+          data = p.read_bytes()
+          print(f"size={len(data)}")
+          for label, needle in [
+              ("ASCII FPSLocker", b"FPSLocker"),
+              ("UTF8 target", "帧率锁定".encode("utf-8")),
+              ("ASCII title", b"FPS Locker"),
+          ]:
+              positions = []
+              start = 0
+              while True:
+                  pos = data.find(needle, start)
+                  if pos < 0:
+                      break
+                  positions.append(pos)
+                  start = pos + 1
+              print(f"{label}: count={len(positions)} offsets={[hex(x) for x in positions[:100]]}")
+              for pos in positions[:30]:
+                  lo = max(0, pos - 24)
+                  hi = min(len(data), pos + len(needle) + 40)
+                  print(f"  offset={pos:#x} bytes[{lo:#x}:{hi:#x}]={binascii.hexlify(data[lo:hi]).decode()}")
+                  print(f"  context={data[lo:hi]!r}")
+          print("=== FORMAT MARKERS ===")
+          for marker in (b"HOMEBREWNRO", b"NRO0", b"MOD0", b"ELF", b"FPSLocker"):
+              pos = data.find(marker)
+              print(f"{marker!r}: {pos if pos < 0 else hex(pos)}")
+          PY
