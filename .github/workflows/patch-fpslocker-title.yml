@@ -69,7 +69,7 @@ jobs:
 
           # Preserve the existing buffer and all file offsets.
           data[length_offset:pos] = struct.pack("<I", len(new))
-          data[pos:pos + len(new) + 1] = new + b"\\0"
+          data[pos:pos + len(new) + 1] = new + bytes([0])
 
           output.write_bytes(data)
 
