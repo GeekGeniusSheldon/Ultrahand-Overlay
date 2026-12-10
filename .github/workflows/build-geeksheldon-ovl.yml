@@ -15,22 +15,24 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      PATH: /opt/devkitpro/devkitA64/bin:/opt/devkitpro/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: Checkout source and submodules
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Verify devkitPro toolchain
         run: |
           test -x "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++"
-          aarch64-none-elf-g++ --version
+          "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++" --version
           make --version
 
       - name: Build ovlmenu.ovl
         run: make
-        env:
-          DEVKITPRO: /opt/devkitpro
+
 
       - name: Verify output
         run: |
@@ -39,7 +41,7 @@ jobs:
           ls -lh ovlmenu.ovl
 
       - name: Upload OVL artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ovlmenu-GeekSheldon-${{ github.run_number }}
           path: ovlmenu.ovl
