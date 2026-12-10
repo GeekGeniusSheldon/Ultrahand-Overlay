@@ -1,0 +1,47 @@
+name: Build GeekSheldon Ultrahand OVL
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Nintendo Switch overlay
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+    steps:
+      - name: Checkout source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify devkitPro toolchain
+        run: |
+          test -x "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++"
+          aarch64-none-elf-g++ --version
+          make --version
+
+      - name: Build ovlmenu.ovl
+        run: make
+        env:
+          DEVKITPRO: /opt/devkitpro
+
+      - name: Verify output
+        run: |
+          test -s ovlmenu.ovl
+          file ovlmenu.ovl
+          ls -lh ovlmenu.ovl
+
+      - name: Upload OVL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ovlmenu-GeekSheldon-${{ github.run_number }}
+          path: ovlmenu.ovl
+          if-no-files-found: error
+          retention-days: 30
