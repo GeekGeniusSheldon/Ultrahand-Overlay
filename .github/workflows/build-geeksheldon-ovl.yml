@@ -30,6 +30,12 @@ jobs:
           "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++" --version
           make --version
 
+      - name: Build and install current libnx
+        run: |
+          git clone --depth 1 https://github.com/switchbrew/libnx.git "$RUNNER_TEMP/libnx"
+          git -C "$RUNNER_TEMP/libnx" checkout 846b36ed45ee65afaafc683edc77cb115b58c689
+          make -C "$RUNNER_TEMP/libnx" install -j"$(nproc)"
+
       - name: Build ovlmenu.ovl
         run: make
 
