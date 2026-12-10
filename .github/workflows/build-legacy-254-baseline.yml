@@ -1,6 +1,9 @@
 name: Build Legacy 2.5.4 Baseline for Binary Comparison
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
